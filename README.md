@@ -11,7 +11,7 @@ Part of [Hardcraft](https://hardcraft.ai): open bench tools for embedded develop
 
 | Block | Where | State |
 |---|---|---|
-| Room sensor: a Raspberry Pi Pico W node with temperature, humidity, pressure, light, presence, sound level and an infrared remote for heat pumps | [docs/room-sensor.md](docs/room-sensor.md) | first firmware in progress |
+| Room sensor: a Raspberry Pi Pico W node with temperature, humidity, pressure, light, presence, sound level and an infrared remote for heat pumps | [fw-pico](fw-pico), [docs/room-sensor.md](docs/room-sensor.md) | first firmware |
 
 Nodes are built on [craftcore](https://github.com/hardcraft-ai/craftcore): one line protocol over USB, Wi-Fi (TCP) and
 Bluetooth LE, discovery, Wi-Fi settings and firmware update.
