@@ -8,7 +8,8 @@
 #define IR_SLOTS 8
 #define IR_MAX 700          // durations in a slot: mark, space, mark, ... in microseconds
 
-void ir_init(void);
+// rx_pin: a demodulating receiver, low during a burst; tx_pin: PWM to the LED driver
+void ir_init(unsigned rx_pin, unsigned tx_pin);
 void ir_poll(void);
 // ++ir <subcommand>: handles it and replies; false if it is not one
 bool ir_command(const char *args);

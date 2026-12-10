@@ -15,7 +15,6 @@
 #include "hardware/pwm.h"
 #include "hardware/sync.h"
 #include "pico/stdlib.h"
-#include "pins.h"
 
 #define IR_GAP_US 100000        // silence that ends a signal
 #define IR_LEARN_MS 20000       // how long learning waits for a press
@@ -28,6 +27,7 @@ typedef struct {
 } slot_t;
 
 static slot_t slots[IR_SLOTS];
+static unsigned PIN_IR_RX, PIN_IR_TX;
 
 // Receiving
 static volatile uint16_t rx_d[IR_MAX];
@@ -58,7 +58,9 @@ static void rx_edge(void) {
     rx_last = now;
 }
 
-void ir_init(void) {
+void ir_init(unsigned rx_pin, unsigned tx_pin) {
+    PIN_IR_RX = rx_pin;
+    PIN_IR_TX = tx_pin;
     gpio_init(PIN_IR_RX);
     gpio_set_dir(PIN_IR_RX, GPIO_IN);
     gpio_pull_up(PIN_IR_RX);

@@ -1,0 +1,26 @@
+; SPDX-License-Identifier: Apache-2.0
+; A serial port (8 data bits, no parity, 1 stop bit) on any pins, eight PIO cycles a bit.
+
+; Receive: wait for the start bit's falling edge, sample each data bit in its middle, push the byte only when the
+; stop bit is high.
+.program pio_uart_rx
+idle:
+    wait 0 pin 0            ; start bit
+    set x, 7        [10]    ; to the middle of the first data bit: 1 + 1 + 10 = 12 cycles = 1.5 bits
+sample:
+    in pins, 1
+    jmp x-- sample  [6]     ; 8 cycles a bit
+    jmp pin stop_ok
+    wait 1 pin 0            ; no stop bit: wait for the line to come back and drop the byte
+    jmp idle
+stop_ok:
+    push
+
+; Transmit: the line idles high; each byte pulled from the FIFO goes out start bit first, least significant bit first.
+.program pio_uart_tx
+.side_set 1 opt
+    pull            side 1 [7]  ; stop bit, or idle, while waiting
+    set x, 7        side 0 [7]  ; start bit
+bit:
+    out pins, 1
+    jmp x-- bit     [6]

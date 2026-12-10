@@ -1,0 +1,166 @@
+# Room multitool, built from ready-made modules on jumper wires to a Raspberry Pi Pico W.
+# Every wire goes from one Pico pin to one module pin: no breadboard, no splices, no shared bus. Each I2C sensor has
+# its own two pins (software I2C), each module its own ground pin, and the small sensors take their supply from a
+# GPIO pin (they draw well under a milliamp; the firmware can also power-cycle one that hangs). A module's pins land
+# on neighbouring Pico pins in the module's own order, so its wires run side by side like a ribbon. Below the Pico a
+# module is turned to face it, so its order runs from the higher pin number to the lower.
+name = "room-multitool-pico-w"
+title = "Room multitool · Pico W on jumper wires"
+subtitle = "IoTCraft room sensor: temperature, humidity, pressure, light, presence, sound level, infrared remote"
+controller = "pico"
+pins_header = "firmware/board_pins.h"
+notes = [
+  "Female-to-female jumpers; the Grove and Qwiic modules need a cable with loose female ends.",
+  "Keep the SHT40 below or beside the Pico, never above it: the Pico on Wi-Fi and the radar warm the air around them.",
+  "Keep wires off the Pico W's antenna end (the end away from the USB connector).",
+]
+
+[part.pico]
+module = "raspberrypi-pico-w"
+
+[part.irtx]
+module = "hardcraft-ir-tx"
+label = "IR out"
+
+[part.radar]
+module = "hilink-ld2410c"
+label = "Radar"
+
+[part.mic]
+module = "adafruit-ics43434"
+label = "Microphone"
+
+[part.pressure]
+module = "gy-bme280"
+label = "BME280"
+
+[part.light]
+module = "adafruit-bh1750"
+label = "BH1750"
+
+[part.climate]
+module = "seeed-grove-sht40"
+label = "SHT40"
+
+[part.irrx]
+module = "vishay-tsop38238"
+label = "IR in"
+
+# ---- above the Pico (pins 40 to 21, left to right)
+
+# Infrared transmitter (5V GND SIG) on pins 39, 38, 34: 5 V from VSYS, carrier from PWM on GP28
+[[net]]
+name = "IRTX_5V"
+kind = "5v"
+pins = ["pico.39", "irtx.5V"]
+[[net]]
+name = "IRTX_GND"
+pins = ["pico.38", "irtx.GND"]
+[[net]]
+name = "IR_TX"
+fn = "pwm6.a"
+pins = ["pico.34", "irtx.SIG"]
+
+# Radar (VCC GND TX RX OUT): 5 V from VBUS, serial on GP27/GP26 through a PIO UART. OUT is not needed: the serial
+# reports carry the same state.
+[[net]]
+name = "RADAR_5V"
+kind = "5v"
+pins = ["pico.40", "radar.VCC"]
+[[net]]
+name = "RADAR_GND"
+pins = ["pico.33", "radar.GND"]
+[[net]]
+name = "RADAR_RX"
+kind = "rx"
+pins = ["pico.32", "radar.TX"]
+[[net]]
+name = "RADAR_TX"
+kind = "tx"
+pins = ["pico.31", "radar.RX"]
+
+# Microphone (3V GND BCLK DOUT LRCL SEL) on pins 29 to 24, one after the other. Supply from GP22; SEL driven low
+# (left channel) by GP18.
+[[net]]
+name = "MIC_PWR"
+kind = "3v3"
+pins = ["pico.29", "mic.3V"]
+[[net]]
+name = "MIC_GND"
+pins = ["pico.28", "mic.GND"]
+[[net]]
+name = "I2S_BCLK"
+kind = "clock"
+pins = ["pico.27", "mic.BCLK"]
+[[net]]
+name = "I2S_DATA"
+kind = "rx"
+pins = ["pico.26", "mic.DOUT"]
+[[net]]
+name = "I2S_LRCL"
+kind = "select"
+pins = ["pico.25", "mic.LRCL"]
+[[net]]
+name = "MIC_SEL"
+kind = "out"
+pins = ["pico.24", "mic.SEL"]
+
+# ---- below the Pico (pins 1 to 20, left to right)
+
+# BME280 (VIN GND SCL SDA) on pins 4, 3, 2, 1
+[[net]]
+name = "BME_PWR"
+kind = "3v3"
+pins = ["pico.4", "pressure.VIN"]
+[[net]]
+name = "BME_GND"
+pins = ["pico.3", "pressure.GND"]
+[[net]]
+name = "BME_SCL"
+pins = ["pico.2", "pressure.SCL"]
+[[net]]
+name = "BME_SDA"
+pins = ["pico.1", "pressure.SDA"]
+
+# BH1750 (Qwiic: GND V+ SDA SCL) on pins 8, 7, 6, 5
+[[net]]
+name = "BH_GND"
+pins = ["pico.8", "light.GND"]
+[[net]]
+name = "BH_PWR"
+kind = "3v3"
+pins = ["pico.7", "light.V+"]
+[[net]]
+name = "BH_SDA"
+pins = ["pico.6", "light.SDA"]
+[[net]]
+name = "BH_SCL"
+pins = ["pico.5", "light.SCL"]
+
+# SHT40 (Grove: SCL SDA VCC GND) on pins 16, 15, 14, 13
+[[net]]
+name = "SHT_SCL"
+pins = ["pico.16", "climate.SCL"]
+[[net]]
+name = "SHT_SDA"
+pins = ["pico.15", "climate.SDA"]
+[[net]]
+name = "SHT_PWR"
+kind = "3v3"
+pins = ["pico.14", "climate.VCC"]
+[[net]]
+name = "SHT_GND"
+pins = ["pico.13", "climate.GND"]
+
+# Infrared receiver on its own legs (OUT GND VS) on pins 19, 18, 17
+[[net]]
+name = "IR_RX"
+kind = "in"
+pins = ["pico.19", "irrx.OUT"]
+[[net]]
+name = "IRRX_GND"
+pins = ["pico.18", "irrx.GND"]
+[[net]]
+name = "IRRX_PWR"
+kind = "3v3"
+pins = ["pico.17", "irrx.VS"]

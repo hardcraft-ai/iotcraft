@@ -7,16 +7,29 @@ Part of [Hardcraft](https://hardcraft.ai): open bench tools for embedded develop
 
 > **Status:** starting points (December 2026). The plan is in [docs/plan.md](docs/plan.md).
 
-## Blocks
+## Devices and builds
 
-| Block | Where | State |
+A **device** says what a thing does and how it answers: its readings, their JSON, its commands. That face to the
+outside is the same however the device is made. A **build** is one way of making it: ready-made modules on jumper
+wires to some controller, or a circuit board for some processor. A build has its wiring (or board), its firmware, a
+README and AGENTS.md, notes for the AI that works on it.
+
+| Device | What | Builds |
 |---|---|---|
-| Room sensor: a Raspberry Pi Pico W node with temperature, humidity, pressure, light, presence, sound level and an infrared remote for heat pumps | [fw-pico](fw-pico), [docs/room-sensor.md](docs/room-sensor.md) | first firmware |
+| [room-multitool](devices/room-multitool) | temperature, humidity, pressure, light, presence, sound level, infrared remote for one room | [pico-w-jumpers](devices/room-multitool/builds/pico-w-jumpers) |
 
-Nodes are built on [craftcore](https://github.com/hardcraft-ai/craftcore): one line protocol over USB, Wi-Fi (TCP) and
-Bluetooth LE, discovery, Wi-Fi settings and firmware update.
+Wiring of module builds is described as data and drawn with
+[Hardcraft wiring](https://github.com/hardcraft-ai/craftcore/tree/main/wiring): one `wiring.toml` gives the
+drawing, the connection table, the checks, the firmware's pin header and a KiCad schematic.
+
+## Libraries
+
+[lib](lib): sensor drivers that run on any processor (they see the I2C bus through a two-call interface), and
+[lib/pico](lib/pico) for the Raspberry Pi Pico: software I2C on any pins, a serial port on PIO, infrared learn and
+send. Nodes are built on [craftcore](https://github.com/hardcraft-ai/craftcore): one line protocol over USB, Wi-Fi
+(TCP) and Bluetooth LE, discovery, Wi-Fi settings and firmware update.
 
 ## Licences
 
 Code: Apache-2.0 ([LICENSE](LICENSE)). Documentation and drawings: CC BY 4.0 ([docs/LICENSE](docs/LICENSE)). Hardware
-design files, when there are some: CERN-OHL-S-2.0.
+design files: CERN-OHL-S-2.0.
