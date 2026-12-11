@@ -22,6 +22,16 @@ Wiring of module builds is described as data and drawn with
 [Hardcraft wiring](https://github.com/hardcraft-ai/craftcore/tree/main/wiring): one `wiring.toml` gives the
 drawing, the connection table, the checks, the firmware's pin header and a KiCad schematic.
 
+## Web sites
+
+Every device with a `site.toml` gets its own site, made from the documents in this repository by
+[site/build.py](site/build.py): the device's interface, each build with its wiring and AI notes, the Markdown itself
+and an `llms.txt` for the reader's AI. The room multitool's is [swiss.hardcraft.ai](https://swiss.hardcraft.ai).
+
+```sh
+python3 site/build.py devices/room-multitool out/
+```
+
 ## Libraries
 
 [lib](lib): sensor drivers that run on any processor (they see the I2C bus through a two-call interface), and
