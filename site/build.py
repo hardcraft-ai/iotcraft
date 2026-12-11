@@ -7,8 +7,11 @@ for the reader's own AI.
 
 --ref   the git ref links to the repository point at (default: the current branch)
 --head  a file whose text goes into every page's <head> (for example a site's own statistics script)
+
+The 3D views and the module pages come from craftcore's wiring (CRAFTCORE_PATH, default ~/hardcraft/craftcore):
+its viewer, its module registry, and three.js fetched by its viewer/vendor.sh.
 """
-import argparse, datetime, html, os, re, shutil, subprocess, sys, tomllib
+import argparse, datetime, html, json, os, re, shutil, subprocess, sys, tomllib
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -134,6 +137,14 @@ class Site:
         self.host = self.cfg["host"]
         self.today = datetime.date.today().isoformat()
         self.builds = sorted(p.name for p in (self.dev / "builds").iterdir() if (p / "README.md").exists())
+        self.craftcore = Path(os.environ.get("CRAFTCORE_PATH", Path.home() / "hardcraft/craftcore"))
+        self.viewer = self.craftcore / "wiring/viewer"
+        self.has3d = (self.viewer / "wiring3d.js").exists()
+        self.cc_ref = subprocess.run(["git", "-C", str(self.craftcore), "rev-parse", "--abbrev-ref", "HEAD"],
+                                     capture_output=True, text=True).stdout.strip() or "main"
+        self.modules = {}                  # module id -> (module, [(build, label)])
+        if self.has3d:
+            sys.path.insert(0, str(self.craftcore / "wiring"))
         self.pages = []                    # (url, title) for the sitemap
         self.mdfiles = []                  # (url, title, repo path) for llms.txt
 
@@ -179,7 +190,8 @@ class Site:
     def frame(self, url, title, body, desc=None, wide=False):
         c = self.cfg
         nav = [("/", c["name"]), ("/interface/", "Interface")] + \
-              [(f"/builds/{b}/", b) for b in self.builds] + [("/ai/", "With your AI")]
+              [(f"/builds/{b}/", b) for b in self.builds] + \
+              ([("/modules/", "Modules")] if self.modules else []) + [("/ai/", "With your AI")]
         navh = "".join(f'<a href="{u}"{" aria-current=page" if u == url else ""}>{html.escape(t)}</a>' for u, t in nav)
         ribbon = "".join(f'<i style="background:{x}"></i>' for x in RIBBON)
         d = html.escape(desc or c["tagline"])
@@ -199,7 +211,7 @@ class Site:
 <link rel="alternate" type="text/plain" title="For AI assistants" href="/llms.txt">
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/site.css">
-{self.head}</head>
+{self.head3d() if "data-scene=" in body else ""}{self.head}</head>
 <body>
 <div class="nauha" aria-hidden="true">{ribbon}</div>
 <header class="yla"><span class="ylavasen"><a class="emo" href="https://hardcraft.ai" title="Hardcraft: all the Crafts" aria-label="Hardcraft home" data-umami-event="nav-hardcraft"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#111"/><circle cx="16" cy="16" r="5" fill="#37c47a"/></svg><span>Hardcraft</span></a><span class="erotin" aria-hidden="true">/</span><a class="merkki" href="/">IoTCraft · {html.escape(c['name'])}</a></span>
@@ -221,7 +233,27 @@ CERN-OHL-S-2.0. Made from the repository on {self.today}.</p>
         dst.write_text(page)
         self.pages.append((url, title))
 
-    def doc_page(self, url, repo_path, lead=None, extra="", aside=""):
+    # ----- 3D -----
+    def head3d(self):
+        return ('<link rel="stylesheet" href="/3d/wiring3d.css">\n<script type="importmap">{"imports": {'
+                '"three": "/3d/vendor/three.module.min.js", '
+                '"three/addons/controls/OrbitControls.js": "/3d/vendor/OrbitControls.js"}}</script>\n'
+                '<script type="module">import { mount } from "/3d/wiring3d.js";\n'
+                'const go = (el) => mount(el, el.dataset.scene, { labels: el.dataset.labels !== "off", legend: el.dataset.legend !== "off" });\n'
+                'for (const el of document.querySelectorAll("[data-scene]")) {\n'
+                '  if (el.getBoundingClientRect().top < innerHeight + 200) { go(el); continue; }\n'
+                '  new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); go(el); } },\n'
+                '                           { rootMargin: "200px" }).observe(el);\n'
+                '}</script>\n')
+
+    def view3d(self, scene, height, fallback="", labels=True, cls="", legend=True):
+        if not self.has3d:
+            return fallback
+        return (f'<div class="w3d-paikka {cls}" style="height:{height}" data-scene="{scene}"'
+                f'{"" if labels else " data-labels=off"}{"" if legend else " data-legend=off"} role="img" aria-label="3D view: drag to turn, scroll or pinch to zoom">'
+                f'</div><noscript>{fallback}</noscript>')
+
+    def doc_page(self, url, repo_path, lead=None, extra="", aside="", top=""):
         assets = []
         text = (REPO / repo_path).read_text()
         title, body, heads = markdown(text, self.linker(str(Path(repo_path).parent), assets), skip_h1=True)
@@ -233,7 +265,7 @@ CERN-OHL-S-2.0. Made from the repository on {self.today}.</p>
         md = "/md/" + repo_path
         page = f"""<div class="dokotsikko">{lead or ''}<h1>{inline(title, lambda x: x)}</h1>
 <p class="lahde"><a href="{src}">Source on GitHub</a> · <a href="{md}">Markdown, for your AI</a></p></div>
-<div class="doku"><aside class="sisalto">{aside}<nav>{toc}</nav></aside><article>{body}{extra}</article></div>"""
+{top}<div class="doku"><aside class="sisalto">{aside}<nav>{toc}</nav></aside><article>{body}{extra}</article></div>"""
         self.frame(url, re.sub(r"[`*]", "", title), page)
         self.raw_md(repo_path, title)
 
@@ -288,7 +320,8 @@ CERN-OHL-S-2.0. Made from the repository on {self.today}.</p>
 <p class="linkit"><a class="nappi" href="/builds/{self.builds[0]}/" data-umami-event="hero-build">Build one</a>
 <a class="nappi toinen" href="/ai/" data-umami-event="hero-ai">Build it with your AI</a>
 <a class="toissijainen" href="{GITHUB}" data-umami-event="hero-github">GitHub →</a></p>
-</div><a class="sankarikuva" href="/builds/{b0}/"><img src="/files/{b0}/wiring.svg" alt="Wiring drawing of the {b0} build"></a>
+</div>{self.view3d(f"/files/{b0}/wiring.scene.json", "min(70vh, 560px)",
+  f'<a class="sankarikuva" href="/builds/{b0}/"><img src="/files/{b0}/wiring.svg" alt="Wiring drawing of the {b0} build"></a>', cls="sankari3d", legend=False)}
 </section>
 
 <section><div class="nro">01 / WHAT IT KNOWS</div><h2>Six senses, one JSON line.</h2>
@@ -376,11 +409,126 @@ and the wiring checks with you.</li>
                     self.copy_asset(rel)
                     aside += f'<br><a href="/files/{rel.split("/builds/", 1)[1]}">Schematic (SVG)</a>'
                 aside += f'<br><a href="/builds/{b}/ai/">Notes for your AI</a></p>'
-            self.doc_page(f"/builds/{b}/", f"{base}/README.md", lead='<div class="nro">BUILD</div>', aside=aside)
+            top = ""
+            if (REPO / base / "wiring.scene.json").exists():
+                self.copy_asset(f"{base}/wiring.scene.json")
+                top = (self.view3d(f"/files/{b}/wiring.scene.json", "min(72vh, 640px)", cls="leveä3d") +
+                       '<p class="kuvateksti">The wiring in 3D, made from the same wiring.toml as the drawing below: drag to '
+                       'turn, scroll or pinch to zoom, point at a wire for its net, click a board for the module.</p>')
+            self.doc_page(f"/builds/{b}/", f"{base}/README.md", lead='<div class="nro">BUILD</div>', aside=aside, top=top)
             if (REPO / base / "wiring.md").exists():
                 self.doc_page(f"/builds/{b}/wiring/", f"{base}/wiring.md", lead=f'<div class="nro">BUILD · {b}</div>')
             if (REPO / base / "AGENTS.md").exists():
                 self.doc_page(f"/builds/{b}/ai/", f"{base}/AGENTS.md", lead=f'<div class="nro">BUILD · {b} · FOR YOUR AI</div>')
+
+    # ----- the module registry: every module a build uses, from craftcore's wiring/modules -----
+    def collect_modules(self):
+        if not self.has3d:
+            return
+        import wiring
+        dirs = [str(self.craftcore / "wiring/modules")]
+        for b in self.builds:
+            wt = self.dev / "builds" / b / "wiring.toml"
+            if not wt.exists():
+                continue
+            build = tomllib.loads(wt.read_text())
+            for pid, p in build.get("part", {}).items():
+                m = wiring.load_module(p["module"], [str(wt.parent / "modules")] + dirs)
+                self.modules.setdefault(m["id"], [m, []])[1].append((b, p.get("label", m["name"])))
+
+    def module_pages(self):
+        if not self.modules:
+            return
+        import wiring, wiring3d
+        kinds = {"supply": "supply in", "ground": "ground", "clock": "clock", "data": "data", "in": "input", "out": "output",
+                 "select": "select", "io": "in/out", "special": "special", "supply-out": "supply out"}
+        checked = {"maker": "from the maker's documentation", "module": "checked on a module in hand",
+                   "no": "not checked against a module yet"}
+        cards = ""
+        for mid, (m, uses) in sorted(self.modules.items(), key=lambda x: (not x[1][0].get("controller"), x[0])):
+            out = self.out / "modules" / mid
+            out.mkdir(parents=True, exist_ok=True)
+            (out / "module.scene.json").write_text(json.dumps(wiring3d.module_scene(m), indent=1))
+            src = Path(m["_file"])
+            md = [f"# {m['name']}", "", f"{m.get('what', '')}. Maker: {m.get('maker', '')} {m.get('part', '')}".rstrip(), ""]
+            rows = [("Maker", f"{m.get('maker', '')} {m.get('part', '')}".strip()), ("What", m.get("what", "")),
+                    ("Supply", f"{m['supply'][0]} – {m['supply'][1]} V" if m.get("supply") else ""),
+                    ("Logic", f"{m['io']} V" if isinstance(m.get("io"), (int, float)) else "same as the supply" if m.get("io") else ""),
+                    ("Current", f"{m['supply_ma']} mA" if m.get("supply_ma") else ""),
+                    ("I²C", ", ".join(m.get("i2c", []))),
+                    ("Size", " × ".join(f"{v:g}" for v in (m.get("board", {}).get("size") or m.get("size", []))) + " mm"),
+                    ("Pin order", checked.get(m.get("verified", "no"), m.get("verified", "")) +
+                     (f": {m['verified_note']}" if m.get("verified_note") else ""))]
+            facts = "".join(f"<tr><th>{k}</th><td>{html.escape(str(v))}</td></tr>" for k, v in rows if v)
+            md += [f"- {k}: {v}" for k, v in rows if v] + [""]
+            pins = ""
+            for c in m.get("connector", []) + m.get("other_connector", []):
+                trs = ""
+                md += [f"## Connector {c.get('name', '')} ({c.get('type', 'header')})", "", "| Pin | Name | Kind |", "|---|---|---|"]
+                for i, q in enumerate(c["pins"]):
+                    q = q if isinstance(q, dict) else {"n": i + 1, "name": q}
+                    wire = f'<span class="lanka" style="--c:{RIBBON[WIRE[q["wire"]]]}"></span>{q["wire"]}' if q.get("wire") in WIRE else ""
+                    trs += (f'<tr><td class="mono">{q["n"]}</td><td class="mono"><b>{html.escape(q["name"])}</b></td>'
+                            f'<td>{kinds.get(q.get("kind", ""), q.get("kind", ""))}</td><td>{wire}</td></tr>')
+                    md.append(f"| {q['n']} | {q['name']} | {q.get('kind', '')} |")
+                md.append("")
+                pins += (f'<h3>{html.escape(c.get("name", ""))} · {c.get("type", "header")}'
+                         f'{" · not used by these builds" if c in m.get("other_connector", []) else ""}</h3>'
+                         f'<div class="taulu"><table><thead><tr><th>Pin</th><th>Name</th><th>Kind</th><th>Cable</th></tr></thead>'
+                         f'<tbody>{trs}</tbody></table></div>')
+            circ = m.get("circuit", {})
+            circuit = ""
+            if circ:
+                parts = "".join(f'<tr><td class="mono">{html.escape(x.get("ref", ""))}</td><td>{html.escape(x.get("part", "") or x.get("value", ""))}</td>'
+                                f'<td>{html.escape(x.get("what", ""))}</td></tr>' for x in circ.get("parts", []))
+                nets = "".join(f'<tr><td class="mono"><b>{html.escape(n["net"])}</b></td><td class="mono">{html.escape(" ".join(n.get("pins", [])))}</td>'
+                               f'<td>{html.escape(n.get("note", ""))}</td></tr>' for n in circ.get("nets", []) if isinstance(n, dict))
+                notes = "".join(f"<li>{html.escape(x)}</li>" for x in circ.get("notes", []))
+                conf = m.get("sources", {}).get("confidence", {})
+                circuit = (f'<h2 id="circuit">Circuit</h2><p class="huom">As facts, in our own drawing: '
+                           f'{html.escape(conf.get("circuit", "") or conf.get("pinout", ""))}. A schematic sheet of it, to drop into a '
+                           f'board of our own, is made from these lines.</p>'
+                           f'<div class="taulu"><table><thead><tr><th>Ref</th><th>Part / value</th><th>What</th></tr></thead><tbody>{parts}</tbody></table></div>'
+                           + (f'<div class="taulu"><table><thead><tr><th>Net</th><th>Pins</th><th></th></tr></thead><tbody>{nets}</tbody></table></div>' if nets else "")
+                           + (f"<ul>{notes}</ul>" if notes else ""))
+                md += ["## Circuit", "", "| Ref | Part / value | What |", "|---|---|---|"]
+                md += [f"| {x.get('ref', '')} | {x.get('part', '') or x.get('value', '')} | {x.get('what', '')} |" for x in circ.get("parts", [])]
+                md += ["", "| Net | Pins |", "|---|---|"]
+                md += [f"| {n['net']} | {' '.join(n.get('pins', []))} |" for n in circ.get("nets", []) if isinstance(n, dict)]
+                md += [""] + [f"- {x}" for x in circ.get("notes", [])] + [""]
+            srcs = m.get("sources", {})
+            links = "".join(f'<li><a href="{html.escape(u)}">{html.escape(u.split("://", 1)[-1])}</a></li>' for u in srcs.get("urls", []))
+            conf = "".join(f"<li>{html.escape(k)}: {html.escape(v)}</li>" for k, v in srcs.get("confidence", {}).items())
+            md += ["## Sources", ""] + [f"- {u}" for u in srcs.get("urls", [])] + [""]
+            usedin = ", ".join(f'<a href="/builds/{b}/">{b}</a> as {html.escape(l)}' for b, l in uses)
+            repo_file = f"https://github.com/hardcraft-ai/craftcore/blob/{self.cc_ref}/wiring/modules/{mid}/module.toml"
+            body = f"""<div class="dokotsikko"><div class="nro">MODULE</div><h1>{html.escape(m['name'])}</h1>
+<p class="lahde">{html.escape(m.get('what', ''))} · used in {usedin} · <a href="{repo_file}">module.toml</a> ·
+<a href="/md/modules/{mid}.md">Markdown, for your AI</a></p></div>
+<div class="moduuli">
+{self.view3d(f"/modules/{mid}/module.scene.json", "420px", labels=False)}
+<div><div class="taulu"><table><tbody>{facts}</tbody></table></div>
+<p class="huom">The 3D shape is drawn from the module's numbers: {html.escape(srcs.get("confidence", {}).get("dimensions", "an outline and a header row") if srcs else "an outline and a header row, estimated")}.
+No photo yet: photos here are our own, taken when the module is on the bench.</p></div>
+</div>
+<article class="proosa">
+<h2 id="pins">Pins</h2>{pins}
+{circuit}
+<h2 id="sources">Sources</h2><ul>{links}</ul>{f"<p class='huom'>How sure:</p><ul>{conf}</ul>" if conf else ""}
+</article>"""
+            self.frame(f"/modules/{mid}/", m["name"], body, desc=f"{m['name']}: {m.get('what', '')}. Pins, circuit and 3D shape.")
+            (self.out / "md" / "modules").mkdir(parents=True, exist_ok=True)
+            (self.out / "md" / "modules" / f"{mid}.md").write_text("\n".join(md) + "\n")
+            self.mdfiles.append((f"/md/modules/{mid}.md", f"Module: {m['name']}", f"modules/{mid}"))
+            mark = {"no": '<span class="merkinta varo">check pins</span>'}.get(m.get("verified", "no"), "")
+            cards += (f'<a class="kortti moduulikortti" href="/modules/{mid}/"><span class="kentta">{html.escape(m.get("maker", ""))} '
+                      f'{html.escape(m.get("part", ""))}</span><h3>{html.escape(m["name"])}</h3><p>{html.escape(m.get("what", ""))}</p>{mark}</a>')
+        body = f"""<div class="dokotsikko"><div class="nro">MODULES</div><h1>The parts the builds are made of.</h1>
+<p class="ingressi">Every module a build of this device uses, with its pins in order, its circuit as facts, where each
+number came from and how sure it is. The same registry draws the wiring, checks it, and will give each module's circuit as
+a schematic sheet when a build becomes a board.</p></div>
+<div class="rivisto" style="margin-top:2rem">{cards}</div>"""
+        self.frame("/modules/", "Modules", body)
 
     def llms(self):
         c = self.cfg
@@ -406,6 +554,12 @@ and the wiring checks with you.</li>
         here = Path(__file__).parent
         for f in ("site.css", "site.js", "favicon.svg"):
             shutil.copyfile(here / f, self.out / f)
+        if self.has3d:
+            d = self.out / "3d"
+            d.mkdir(exist_ok=True)
+            for f in ("wiring3d.js", "wiring3d.css"):
+                shutil.copyfile(self.viewer / f, d / f)
+            subprocess.run(["sh", str(self.viewer / "vendor.sh"), str(d / "vendor")], check=True)
         (self.out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /u/\n\nSitemap: https://{self.host}/sitemap.xml\n")
         urls = "".join(f"  <url><loc>https://{self.host}{u}</loc><lastmod>{self.today}</lastmod></url>\n" for u, _ in self.pages)
         (self.out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -415,10 +569,12 @@ and the wiring checks with you.</li>
         if self.out.exists():
             shutil.rmtree(self.out)
         self.out.mkdir(parents=True)
+        self.collect_modules()
         self.doc_page("/interface/", f"{self.rel}/README.md", lead='<div class="nro">THE DEVICE</div>')
         self.build_pages()
         self.home()
         self.ai_page()
+        self.module_pages()
         self.llms()
         self.statics()
         print(f"{self.out}: {len(self.pages)} pages, {len(self.mdfiles)} Markdown documents for AI, ref {self.ref}")

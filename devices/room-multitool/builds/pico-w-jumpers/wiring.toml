@@ -61,7 +61,8 @@ name = "IR_TX"
 fn = "pwm6.a"
 pins = ["pico.34", "irtx.SIG"]
 
-# Radar (VCC GND TX RX OUT): 5 V from VBUS, serial on GP27/GP26 through a PIO UART. OUT is not needed: the serial
+# Radar (header TX RX OUT GND VCC, pin 1 at the right seen from the antenna side, so left to right VCC GND OUT RX
+# TX): 5 V from VBUS, serial on GP27 (to its RX) and GP26 (from its TX) through a PIO UART. OUT is not needed: the serial
 # reports carry the same state.
 [[net]]
 name = "RADAR_5V"
@@ -73,11 +74,11 @@ pins = ["pico.33", "radar.GND"]
 [[net]]
 name = "RADAR_RX"
 kind = "rx"
-pins = ["pico.32", "radar.TX"]
+pins = ["pico.31", "radar.TX"]
 [[net]]
 name = "RADAR_TX"
 kind = "tx"
-pins = ["pico.31", "radar.RX"]
+pins = ["pico.32", "radar.RX"]
 
 # Microphone (3V GND BCLK DOUT LRCL SEL) on pins 29 to 24, one after the other. Supply from GP22; SEL driven low
 # (left channel) by GP18.

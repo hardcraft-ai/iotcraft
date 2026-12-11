@@ -3,8 +3,8 @@
 #pragma once
 
 #define PIN_IR_TX          28   // pin 34, to IR out SIG
-#define PIN_RADAR_RX       27   // pin 32, to Radar TX
-#define PIN_RADAR_TX       26   // pin 31, to Radar RX
+#define PIN_RADAR_RX       26   // pin 31, to Radar TX
+#define PIN_RADAR_TX       27   // pin 32, to Radar RX
 #define PIN_MIC_PWR        22   // pin 29, to Microphone 3V
 #define PIN_I2S_BCLK       21   // pin 27, to Microphone BCLK
 #define PIN_I2S_DATA       20   // pin 26, to Microphone DOUT

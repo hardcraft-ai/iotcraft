@@ -6,7 +6,7 @@ Nothing to solder except the infrared transmitter's two LEDs and transistor.
 ![Wiring](wiring.svg)
 
 - **Wiring:** [wiring.svg](wiring.svg) (the drawing above), [wiring.md](wiring.md) (the same as a table, with the
-  checks), both made from [wiring.toml](wiring.toml) with
+  checks) and [wiring.scene.json](wiring.scene.json) (the same in 3D, for the viewer), all made from [wiring.toml](wiring.toml) with
   [Hardcraft wiring](https://github.com/hardcraft-ai/craftcore/tree/main/wiring).
 - **Schematic:** [schematic/](schematic) (KiCad, made with pcbcraft from the same file; `make.sh` repeats it), drawn
   in [room-multitool-pico-w.svg](schematic/room-multitool-pico-w.svg).
@@ -53,5 +53,5 @@ Then over USB: `++wifi SSID PASSWORD` once, `++scan` to see what was found, `++r
 
 ## State
 
-Firmware 0.2.0 builds; not yet run on the bench. Three modules' pin orders are not yet checked against one in hand
+Firmware 0.2.0 builds; not yet run on the bench. The GY-BME280's pin order is not yet checked against one in hand
 (dashed in the drawing). Sound level and the conformance check are still to come.

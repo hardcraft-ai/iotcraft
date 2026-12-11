@@ -8,7 +8,7 @@ device's [README](../../README.md) first: the device README is the interface eve
 | What | File | Made by |
 |---|---|---|
 | Which pin goes where | `wiring.toml` | hand: the only place a pin is chosen |
-| Wiring drawing, table, checks | `wiring.svg`, `wiring.md` | `python3 <craftcore>/wiring/wiring.py wiring.toml` |
+| Wiring drawing, table, checks, 3D scene | `wiring.svg`, `wiring.md`, `wiring.scene.json` | `python3 <craftcore>/wiring/wiring.py wiring.toml` |
 | Firmware pins | `firmware/board_pins.h` | the same command |
 | KiCad schematic | `schematic/` | the same command with `--schematic` (needs pcbcraft) |
 | Commands and JSON, shared by every build | `../../core/room.c` | hand |
@@ -26,7 +26,7 @@ Module descriptions (pin order, supply range, I2C address, whether the order is 
   sensors fed from GPIO pins, a ground pin per module. Do not "save pins" by sharing a bus unless the pins run out.
 - **Ribbons.** A module's pins go to neighbouring Pico pins in the module's order; below the Pico the module is
   turned to face it, so the order runs from the higher pin number down. Keep this when moving anything.
-- **The radar's serial port is on PIO** (GP27 in, GP26 out), because the pins that keep its wires together are not
+- **The radar's serial port is on PIO** (GP27 out to its RX, GP26 in from its TX), because the pins that keep its wires together are not
   hardware UART pins. Its OUT pin is left open: the serial reports carry the same state.
 - **The microphone** has its own supply from GP22 and SEL held low by GP18 (left channel). Its I2S reading is not
   written yet: BCLK GP21, LRCL GP19, DATA GP20; LRCL is not next to BCLK, so the PIO program drives
@@ -38,8 +38,10 @@ Module descriptions (pin order, supply range, I2C address, whether the order is 
 
 ## Before trusting the hardware
 
-- Three modules' pin orders are not checked against a module in hand: GY-BME280 (versions differ), HLK-LD2410C,
-  Adafruit ICS-43434. Check the print, then set `verified = "module"` with a dated note in its module file.
+- The GY-BME280's pin order is not checked against a module in hand (versions differ; the order VIN GND SCL SDA is
+  known, which end VIN is at is not). The radar's order is TX RX OUT GND VCC from the maker's manual (pin 1 at the
+  right seen from the antenna side), the microphone's from the maker's board file. Check each print once, then set
+  `verified = "module"` with a dated note in its module file.
 - Never flash without naming the port: a bench may have many boards (`sh firmware/flash.sh /dev/cu.usbmodemXXXX`).
 - After the first run: `++scan` must list SHT40, BME280 and BH1750 in their sockets; `++radar` must say reporting.
 
