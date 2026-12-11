@@ -1,0 +1,46 @@
+# The device's web site, made by site/build.py from this file and the device's own documents.
+host = "swiss.hardcraft.ai"
+name = "Room multitool"
+tagline = "One small box that knows its room."
+lead = """Temperature, humidity, pressure, light, presence and sound level, and an infrared remote for the heat pump: \
+one device per room, open from the wires to the JSON. Build it from ready-made modules on jumper wires in an evening, \
+or as a board, and let your own AI do the reading, the wiring and the home automation with you."""
+status = "Prototype · December 2026"
+
+[[measure]]
+field = "t · rh"
+title = "Air"
+text = "Temperature and relative humidity from a calibrated sensor kept out of the build's own heat."
+[[measure]]
+field = "p"
+title = "Pressure"
+text = "Air pressure, and a second temperature to compare against."
+[[measure]]
+field = "lux"
+title = "Light"
+text = "Illuminance in lux, for blinds, lamps and the time a room is lived in."
+[[measure]]
+field = "presence"
+title = "Presence"
+text = "A 24 GHz radar that sees a person sitting still, not only one walking past."
+[[measure]]
+field = "db"
+title = "Sound level"
+text = "A-weighted level from a digital microphone. Nothing heard is stored or sent."
+[[measure]]
+field = "++ir"
+title = "Infrared"
+text = "Learns the heat pump's remote, one slot per state, and sends it on command."
+
+[[step]]
+title = "Pick a build"
+text = "Same device, different ways of making it. Start with the one whose controller you have."
+[[step]]
+title = "Wire it"
+text = "Every wire runs from one controller pin to one module pin, in the jumper colours the drawing shows."
+[[step]]
+title = "Flash and join Wi-Fi"
+text = "One command to build, one to flash, one line to give it your network."
+[[step]]
+title = "Read it anywhere"
+text = "The same text lines and JSON over USB, Wi-Fi and Bluetooth, whichever build answers."
