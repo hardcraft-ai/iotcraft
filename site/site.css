@@ -137,3 +137,6 @@ footer a { color: var(--himmea); }
 .moduulikortti:hover { border-color: var(--korostus); }
 .merkinta.varo { display: inline-block; margin-top: .6rem; font: 12px/1 var(--mono); color: #7a5200; background: #ffd27a; border-radius: 5px; padding: 4px 7px; }
 @media (max-width: 52rem) { .moduuli { grid-template-columns: 1fr; } }
+/* a schematic sheet: KiCad's own colours on its paper, as wide as the text allows */
+figure.arkki { margin: 1.2rem 0; background: #f5f4ef; border: 1px solid var(--viiva); border-radius: 12px; padding: 1rem; overflow-x: auto; }
+figure.arkki img { display: block; width: 100%; min-width: 640px; height: auto; }

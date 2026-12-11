@@ -486,8 +486,7 @@ and the wiring checks with you.</li>
                 notes = "".join(f"<li>{html.escape(x)}</li>" for x in circ.get("notes", []))
                 conf = m.get("sources", {}).get("confidence", {})
                 circuit = (f'<h2 id="circuit">Circuit</h2><p class="huom">As facts, in our own drawing: '
-                           f'{html.escape(conf.get("circuit", "") or conf.get("pinout", ""))}. A schematic sheet of it, to drop into a '
-                           f'board of our own, is made from these lines.</p>'
+                           f'{html.escape(conf.get("circuit", "") or conf.get("pinout", ""))}. The schematic sheet below is drawn from these lines.</p>'
                            f'<div class="taulu"><table><thead><tr><th>Ref</th><th>Part / value</th><th>What</th></tr></thead><tbody>{parts}</tbody></table></div>'
                            + (f'<div class="taulu"><table><thead><tr><th>Net</th><th>Pins</th><th></th></tr></thead><tbody>{nets}</tbody></table></div>' if nets else "")
                            + (f"<ul>{notes}</ul>" if notes else ""))
@@ -496,6 +495,31 @@ and the wiring checks with you.</li>
                 md += ["", "| Net | Pins |", "|---|---|"]
                 md += [f"| {n['net']} | {' '.join(n.get('pins', []))} |" for n in circ.get("nets", []) if isinstance(n, dict)]
                 md += [""] + [f"- {x}" for x in circ.get("notes", [])] + [""]
+            sheet = ""
+            sdir = self.craftcore / "sheets" / mid
+            if (sdir / "sheet.toml").exists() and (sdir / f"{mid}.svg").exists():
+                st = tomllib.loads((sdir / "sheet.toml").read_text())
+                shutil.copy(sdir / f"{mid}.svg", out / f"{mid}.svg")
+                shutil.copy(sdir / f"{mid}.kicad_sch", out / f"{mid}.kicad_sch")
+                ports = ", ".join(f'<code>{html.escape(x["name"])}</code>' for x in st.get("ports", []))
+                miss = "".join(f"<li>{html.escape(x)}</li>" for x in st.get("missing", []))
+                arch = f"https://github.com/hardcraft-ai/craftcore/tree/{self.cc_ref}/sheets/{mid}"
+                status = {"drawn": "drawn from the module's circuit, not yet built on a board of ours",
+                          "built": "built on a board of ours", "tested": "on a board of ours that passed its tests"}.get(st.get("status"), st.get("status", ""))
+                sheet = (f'<h2 id="sheet">Schematic sheet</h2>'
+                         f'<p>The same circuit as a KiCad sheet, to drop into a board of your own as a hierarchical sheet. '
+                         f'Ports: {ports}; ground is <code>GND</code>. Version {html.escape(st.get("version", ""))}, {html.escape(status)}.'
+                         + (f' {html.escape(st["note"])}' if st.get("note") else "") + '</p>'
+                         f'<figure class="arkki"><a href="/modules/{mid}/{mid}.svg"><img src="/modules/{mid}/{mid}.svg" alt="Schematic sheet of {html.escape(m["name"])}" loading="lazy"></a></figure>'
+                         f'<p><a href="/modules/{mid}/{mid}.kicad_sch" download>{mid}.kicad_sch</a> (KiCad 10) · '
+                         f'<a href="{arch}">in the sheet archive</a>, with its sheet.toml</p>'
+                         + (f'<p class="huom">Still missing:</p><ul>{miss}</ul>' if miss else "")
+                         + f'<pre><code>pcbcraft schematic sheet BOARD.kicad_sch --add {mid}.kicad_sch \\\n    --nets '
+                         + ",".join(f'{x["name"]}=NET' for x in st.get("ports", [])) + '</code></pre>')
+                md += ["## Schematic sheet", "", f"KiCad sheet: https://{self.cfg['host']}/modules/{mid}/{mid}.kicad_sch "
+                       f"(version {st.get('version', '')}, {st.get('status', '')}). Ports: " + ", ".join(x["name"] for x in st.get("ports", [])) + ". Ground: GND.",
+                       "", f"Take it into a board: `pcbcraft schematic sheet BOARD.kicad_sch --add {mid}.kicad_sch --nets PORT=NET,...`", ""]
+                md += [f"- missing: {x}" for x in st.get("missing", [])] + [""]
             srcs = m.get("sources", {})
             links = "".join(f'<li><a href="{html.escape(u)}">{html.escape(u.split("://", 1)[-1])}</a></li>' for u in srcs.get("urls", []))
             conf = "".join(f"<li>{html.escape(k)}: {html.escape(v)}</li>" for k, v in srcs.get("confidence", {}).items())
@@ -514,6 +538,7 @@ No photo yet: photos here are our own, taken when the module is on the bench.</p
 <article class="proosa">
 <h2 id="pins">Pins</h2>{pins}
 {circuit}
+{sheet}
 <h2 id="sources">Sources</h2><ul>{links}</ul>{f"<p class='huom'>How sure:</p><ul>{conf}</ul>" if conf else ""}
 </article>"""
             self.frame(f"/modules/{mid}/", m["name"], body, desc=f"{m['name']}: {m.get('what', '')}. Pins, circuit and 3D shape.")
@@ -525,8 +550,8 @@ No photo yet: photos here are our own, taken when the module is on the bench.</p
                       f'{html.escape(m.get("part", ""))}</span><h3>{html.escape(m["name"])}</h3><p>{html.escape(m.get("what", ""))}</p>{mark}</a>')
         body = f"""<div class="dokotsikko"><div class="nro">MODULES</div><h1>The parts the builds are made of.</h1>
 <p class="ingressi">Every module a build of this device uses, with its pins in order, its circuit as facts, where each
-number came from and how sure it is. The same registry draws the wiring, checks it, and will give each module's circuit as
-a schematic sheet when a build becomes a board.</p></div>
+number came from and how sure it is. The same registry draws the wiring, checks it, and gives each module's circuit as
+a KiCad schematic sheet, to drop into a board of your own when a build becomes a board.</p></div>
 <div class="rivisto" style="margin-top:2rem">{cards}</div>"""
         self.frame("/modules/", "Modules", body)
 
