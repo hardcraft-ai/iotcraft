@@ -19,6 +19,13 @@ main, .yla, footer { max-width: 64rem; margin: 0 auto; }
 .nauha i:nth-child(7) { box-shadow: inset 0 -1px 0 var(--viiva); }
 
 .yla { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 22px 0; }
+.ylavasen { display: flex; align-items: center; gap: 12px; }
+.emo { display: flex; align-items: center; gap: 8px; color: var(--himmea); text-decoration: none; font: 600 14px/1 var(--mono); }
+.emo svg { display: block; border-radius: 7px; box-shadow: 0 0 0 1px var(--viiva); transition: transform .2s; }
+.emo:hover { color: var(--teksti); }
+.emo:hover svg { transform: scale(1.08); }
+.erotin { color: var(--viiva); font: 15px/1 var(--mono); }
+@media (max-width: 40rem) { .emo span { display: none; } }
 .merkki { font: 600 15px/1 var(--mono); letter-spacing: .04em; display: flex; align-items: center; gap: 10px;
           color: var(--teksti); text-decoration: none; }
 .pallo { width: 9px; height: 9px; border-radius: 50%; background: var(--korostus); animation: syke 2.4s ease-in-out infinite; }

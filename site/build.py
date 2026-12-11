@@ -202,7 +202,7 @@ class Site:
 {self.head}</head>
 <body>
 <div class="nauha" aria-hidden="true">{ribbon}</div>
-<header class="yla"><a class="merkki" href="/"><span class="pallo" aria-hidden="true"></span>IoTCraft · {html.escape(c['name'])}</a>
+<header class="yla"><span class="ylavasen"><a class="emo" href="https://hardcraft.ai" title="Hardcraft: all the Crafts" aria-label="Hardcraft home" data-umami-event="nav-hardcraft"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#111"/><circle cx="16" cy="16" r="5" fill="#37c47a"/></svg><span>Hardcraft</span></a><span class="erotin" aria-hidden="true">/</span><a class="merkki" href="/">IoTCraft · {html.escape(c['name'])}</a></span>
 <nav>{navh}</nav></header>
 <main class="{'leveä' if wide else ''}">
 {body}
