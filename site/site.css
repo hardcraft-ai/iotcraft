@@ -126,7 +126,7 @@ footer a { color: var(--himmea); }
 }
 
 /* 3D views */
-.w3d-paikka { width: 100%; border-radius: 14px; border: 1px solid var(--viiva); background: #efe9dc; }
+.w3d-paikka { width: 100%; border-radius: 14px; border: 1px solid var(--viiva); background: #15100c; }
 .sankari3d { box-shadow: 0 18px 40px -18px rgba(0,0,0,.45); }
 .leveä3d { margin-top: 2rem; }
 .kuvateksti { color: var(--himmea); font-size: .9rem; margin: .6rem 0 0; }
