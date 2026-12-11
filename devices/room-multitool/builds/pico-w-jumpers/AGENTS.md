@@ -16,8 +16,9 @@ device's [README](../../README.md) first: the device README is the interface eve
 | Pico-only parts: software I2C, PIO serial port, infrared | `../../../../lib/pico/` | hand |
 | This build's glue | `firmware/main.c` | hand |
 
-Module descriptions (pin order, supply range, I2C address, whether the order is checked) are in craftcore's
-`wiring/modules/`. A module this build needs and that is not there gets a file there, not a special case here.
+Module descriptions (pin order, supply range, I2C address, whether the order is checked) are in
+[ModuleCraft](https://github.com/hardcraft-ai/modulecraft) (`modules/<id>/module.toml`). A module this build needs and that is not there gets a
+folder there (`modulecraft new`), not a special case here.
 
 ## Decisions, and why
 

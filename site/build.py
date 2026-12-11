@@ -9,13 +9,15 @@ for the reader's own AI.
 --head  a file whose text goes into every page's <head> (for example a site's own statistics script)
 
 The 3D views and the module pages come from craftcore's wiring (CRAFTCORE_PATH, default ~/hardcraft/craftcore):
-its viewer, its module registry, and three.js fetched by its viewer/vendor.sh.
+its viewer and three.js fetched by its viewer/vendor.sh. Modules come from ModuleCraft (MODULECRAFT, default beside
+craftcore); their pages live on modulecraft.hardcraft.ai.
 """
 import argparse, datetime, html, json, os, re, shutil, subprocess, sys, tomllib
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 GITHUB = "https://github.com/hardcraft-ai/iotcraft"
+MODULECRAFT = "https://modulecraft.hardcraft.ai"
 # the ten jumper colours of Hardcraft wiring, in the order of its standard
 RIBBON = ["#d33a2c", "#ef8a17", "#22262b", "#e8c21a", "#2f6fd0", "#2f9e57", "#f4f1ea", "#8a4fc0", "#8e9196", "#8a5a33"]
 
@@ -421,12 +423,13 @@ and the wiring checks with you.</li>
             if (REPO / base / "AGENTS.md").exists():
                 self.doc_page(f"/builds/{b}/ai/", f"{base}/AGENTS.md", lead=f'<div class="nro">BUILD · {b} · FOR YOUR AI</div>')
 
-    # ----- the module registry: every module a build uses, from craftcore's wiring/modules -----
+    # ----- the modules every build uses, from ModuleCraft -----
     def collect_modules(self):
         if not self.has3d:
             return
         import wiring
-        dirs = [str(self.craftcore / "wiring/modules")]
+        mc = Path(os.environ.get("MODULECRAFT", self.craftcore.parent / "modulecraft"))
+        dirs = [str(mc / "modules")]
         for b in self.builds:
             wt = self.dev / "builds" / b / "wiring.toml"
             if not wt.exists():
@@ -437,121 +440,28 @@ and the wiring checks with you.</li>
                 self.modules.setdefault(m["id"], [m, []])[1].append((b, p.get("label", m["name"])))
 
     def module_pages(self):
+        """The modules live in ModuleCraft: here a list of those this device uses, and each old module address
+        leading there."""
         if not self.modules:
             return
-        import wiring, wiring3d
-        kinds = {"supply": "supply in", "ground": "ground", "clock": "clock", "data": "data", "in": "input", "out": "output",
-                 "select": "select", "io": "in/out", "special": "special", "supply-out": "supply out"}
-        checked = {"maker": "from the maker's documentation", "module": "checked on a module in hand",
-                   "no": "not checked against a module yet"}
         cards = ""
         for mid, (m, uses) in sorted(self.modules.items(), key=lambda x: (not x[1][0].get("controller"), x[0])):
-            out = self.out / "modules" / mid
-            out.mkdir(parents=True, exist_ok=True)
-            (out / "module.scene.json").write_text(json.dumps(wiring3d.module_scene(m), indent=1))
-            src = Path(m["_file"])
-            md = [f"# {m['name']}", "", f"{m.get('what', '')}. Maker: {m.get('maker', '')} {m.get('part', '')}".rstrip(), ""]
-            rows = [("Maker", f"{m.get('maker', '')} {m.get('part', '')}".strip()), ("What", m.get("what", "")),
-                    ("Supply", f"{m['supply'][0]} – {m['supply'][1]} V" if m.get("supply") else ""),
-                    ("Logic", f"{m['io']} V" if isinstance(m.get("io"), (int, float)) else "same as the supply" if m.get("io") else ""),
-                    ("Current", f"{m['supply_ma']} mA" if m.get("supply_ma") else ""),
-                    ("I²C", ", ".join(m.get("i2c", []))),
-                    ("Size", " × ".join(f"{v:g}" for v in (m.get("board", {}).get("size") or m.get("size", []))) + " mm"),
-                    ("Pin order", checked.get(m.get("verified", "no"), m.get("verified", "")) +
-                     (f": {m['verified_note']}" if m.get("verified_note") else ""))]
-            facts = "".join(f"<tr><th>{k}</th><td>{html.escape(str(v))}</td></tr>" for k, v in rows if v)
-            md += [f"- {k}: {v}" for k, v in rows if v] + [""]
-            pins = ""
-            for c in m.get("connector", []) + m.get("other_connector", []):
-                trs = ""
-                md += [f"## Connector {c.get('name', '')} ({c.get('type', 'header')})", "", "| Pin | Name | Kind |", "|---|---|---|"]
-                for i, q in enumerate(c["pins"]):
-                    q = q if isinstance(q, dict) else {"n": i + 1, "name": q}
-                    wire = f'<span class="lanka" style="--c:{RIBBON[WIRE[q["wire"]]]}"></span>{q["wire"]}' if q.get("wire") in WIRE else ""
-                    trs += (f'<tr><td class="mono">{q["n"]}</td><td class="mono"><b>{html.escape(q["name"])}</b></td>'
-                            f'<td>{kinds.get(q.get("kind", ""), q.get("kind", ""))}</td><td>{wire}</td></tr>')
-                    md.append(f"| {q['n']} | {q['name']} | {q.get('kind', '')} |")
-                md.append("")
-                pins += (f'<h3>{html.escape(c.get("name", ""))} · {c.get("type", "header")}'
-                         f'{" · not used by these builds" if c in m.get("other_connector", []) else ""}</h3>'
-                         f'<div class="taulu"><table><thead><tr><th>Pin</th><th>Name</th><th>Kind</th><th>Cable</th></tr></thead>'
-                         f'<tbody>{trs}</tbody></table></div>')
-            circ = m.get("circuit", {})
-            circuit = ""
-            if circ:
-                parts = "".join(f'<tr><td class="mono">{html.escape(x.get("ref", ""))}</td><td>{html.escape(x.get("part", "") or x.get("value", ""))}</td>'
-                                f'<td>{html.escape(x.get("what", ""))}</td></tr>' for x in circ.get("parts", []))
-                nets = "".join(f'<tr><td class="mono"><b>{html.escape(n["net"])}</b></td><td class="mono">{html.escape(" ".join(n.get("pins", [])))}</td>'
-                               f'<td>{html.escape(n.get("note", ""))}</td></tr>' for n in circ.get("nets", []) if isinstance(n, dict))
-                notes = "".join(f"<li>{html.escape(x)}</li>" for x in circ.get("notes", []))
-                conf = m.get("sources", {}).get("confidence", {})
-                circuit = (f'<h2 id="circuit">Circuit</h2><p class="huom">As facts, in our own drawing: '
-                           f'{html.escape(conf.get("circuit", "") or conf.get("pinout", ""))}. The schematic sheet below is drawn from these lines.</p>'
-                           f'<div class="taulu"><table><thead><tr><th>Ref</th><th>Part / value</th><th>What</th></tr></thead><tbody>{parts}</tbody></table></div>'
-                           + (f'<div class="taulu"><table><thead><tr><th>Net</th><th>Pins</th><th></th></tr></thead><tbody>{nets}</tbody></table></div>' if nets else "")
-                           + (f"<ul>{notes}</ul>" if notes else ""))
-                md += ["## Circuit", "", "| Ref | Part / value | What |", "|---|---|---|"]
-                md += [f"| {x.get('ref', '')} | {x.get('part', '') or x.get('value', '')} | {x.get('what', '')} |" for x in circ.get("parts", [])]
-                md += ["", "| Net | Pins |", "|---|---|"]
-                md += [f"| {n['net']} | {' '.join(n.get('pins', []))} |" for n in circ.get("nets", []) if isinstance(n, dict)]
-                md += [""] + [f"- {x}" for x in circ.get("notes", [])] + [""]
-            sheet = ""
-            sdir = self.craftcore / "sheets" / mid
-            if (sdir / "sheet.toml").exists() and (sdir / f"{mid}.svg").exists():
-                st = tomllib.loads((sdir / "sheet.toml").read_text())
-                shutil.copy(sdir / f"{mid}.svg", out / f"{mid}.svg")
-                shutil.copy(sdir / f"{mid}.kicad_sch", out / f"{mid}.kicad_sch")
-                ports = ", ".join(f'<code>{html.escape(x["name"])}</code>' for x in st.get("ports", []))
-                miss = "".join(f"<li>{html.escape(x)}</li>" for x in st.get("missing", []))
-                arch = f"https://github.com/hardcraft-ai/craftcore/tree/{self.cc_ref}/sheets/{mid}"
-                status = {"drawn": "drawn from the module's circuit, not yet built on a board of ours",
-                          "built": "built on a board of ours", "tested": "on a board of ours that passed its tests"}.get(st.get("status"), st.get("status", ""))
-                sheet = (f'<h2 id="sheet">Schematic sheet</h2>'
-                         f'<p>The same circuit as a KiCad sheet, to drop into a board of your own as a hierarchical sheet. '
-                         f'Ports: {ports}; ground is <code>GND</code>. Version {html.escape(st.get("version", ""))}, {html.escape(status)}.'
-                         + (f' {html.escape(st["note"])}' if st.get("note") else "") + '</p>'
-                         f'<figure class="arkki"><a href="/modules/{mid}/{mid}.svg"><img src="/modules/{mid}/{mid}.svg" alt="Schematic sheet of {html.escape(m["name"])}" loading="lazy"></a></figure>'
-                         f'<p><a href="/modules/{mid}/{mid}.kicad_sch" download>{mid}.kicad_sch</a> (KiCad 10) · '
-                         f'<a href="{arch}">in the sheet archive</a>, with its sheet.toml</p>'
-                         + (f'<p class="huom">Still missing:</p><ul>{miss}</ul>' if miss else "")
-                         + f'<pre><code>pcbcraft schematic sheet BOARD.kicad_sch --add {mid}.kicad_sch \\\n    --nets '
-                         + ",".join(f'{x["name"]}=NET' for x in st.get("ports", [])) + '</code></pre>')
-                md += ["## Schematic sheet", "", f"KiCad sheet: https://{self.cfg['host']}/modules/{mid}/{mid}.kicad_sch "
-                       f"(version {st.get('version', '')}, {st.get('status', '')}). Ports: " + ", ".join(x["name"] for x in st.get("ports", [])) + ". Ground: GND.",
-                       "", f"Take it into a board: `pcbcraft schematic sheet BOARD.kicad_sch --add {mid}.kicad_sch --nets PORT=NET,...`", ""]
-                md += [f"- missing: {x}" for x in st.get("missing", [])] + [""]
-            srcs = m.get("sources", {})
-            links = "".join(f'<li><a href="{html.escape(u)}">{html.escape(u.split("://", 1)[-1])}</a></li>' for u in srcs.get("urls", []))
-            conf = "".join(f"<li>{html.escape(k)}: {html.escape(v)}</li>" for k, v in srcs.get("confidence", {}).items())
-            md += ["## Sources", ""] + [f"- {u}" for u in srcs.get("urls", [])] + [""]
-            usedin = ", ".join(f'<a href="/builds/{b}/">{b}</a> as {html.escape(l)}' for b, l in uses)
-            repo_file = f"https://github.com/hardcraft-ai/craftcore/blob/{self.cc_ref}/wiring/modules/{mid}/module.toml"
-            body = f"""<div class="dokotsikko"><div class="nro">MODULE</div><h1>{html.escape(m['name'])}</h1>
-<p class="lahde">{html.escape(m.get('what', ''))} · used in {usedin} · <a href="{repo_file}">module.toml</a> ·
-<a href="/md/modules/{mid}.md">Markdown, for your AI</a></p></div>
-<div class="moduuli">
-{self.view3d(f"/modules/{mid}/module.scene.json", "420px", labels=False)}
-<div><div class="taulu"><table><tbody>{facts}</tbody></table></div>
-<p class="huom">The 3D shape is drawn from the module's numbers: {html.escape(srcs.get("confidence", {}).get("dimensions", "an outline and a header row") if srcs else "an outline and a header row, estimated")}.
-No photo yet: photos here are our own, taken when the module is on the bench.</p></div>
-</div>
-<article class="proosa">
-<h2 id="pins">Pins</h2>{pins}
-{circuit}
-{sheet}
-<h2 id="sources">Sources</h2><ul>{links}</ul>{f"<p class='huom'>How sure:</p><ul>{conf}</ul>" if conf else ""}
-</article>"""
-            self.frame(f"/modules/{mid}/", m["name"], body, desc=f"{m['name']}: {m.get('what', '')}. Pins, circuit and 3D shape.")
-            (self.out / "md" / "modules").mkdir(parents=True, exist_ok=True)
-            (self.out / "md" / "modules" / f"{mid}.md").write_text("\n".join(md) + "\n")
-            self.mdfiles.append((f"/md/modules/{mid}.md", f"Module: {m['name']}", f"modules/{mid}"))
+            url = f"{MODULECRAFT}/modules/{mid}/"
+            stub = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{html.escape(m["name"])} · ModuleCraft</title>'
+                    f'<link rel="canonical" href="{url}"><meta http-equiv="refresh" content="0; url={url}"></head>'
+                    f'<body><p><a href="{url}">{html.escape(m["name"])} on ModuleCraft</a></p></body></html>\n')
+            (self.out / "modules" / mid).mkdir(parents=True, exist_ok=True)
+            (self.out / "modules" / mid / "index.html").write_text(stub)
+            usedin = ", ".join(f"{b} as {l}" for b, l in uses)
             mark = {"no": '<span class="merkinta varo">check pins</span>'}.get(m.get("verified", "no"), "")
-            cards += (f'<a class="kortti moduulikortti" href="/modules/{mid}/"><span class="kentta">{html.escape(m.get("maker", ""))} '
-                      f'{html.escape(m.get("part", ""))}</span><h3>{html.escape(m["name"])}</h3><p>{html.escape(m.get("what", ""))}</p>{mark}</a>')
+            cards += (f'<a class="kortti moduulikortti" href="{url}"><span class="kentta">{html.escape(m.get("maker", ""))} '
+                      f'{html.escape(m.get("part", ""))}</span><h3>{html.escape(m["name"])}</h3><p>{html.escape(m.get("what", ""))}</p>'
+                      f'<p class="pienet">{html.escape(usedin)}</p>{mark}</a>')
+            self.mdfiles.append((f"{MODULECRAFT}/md/{mid}.md", f"Module: {m['name']}", None))
         body = f"""<div class="dokotsikko"><div class="nro">MODULES</div><h1>The parts the builds are made of.</h1>
-<p class="ingressi">Every module a build of this device uses, with its pins in order, its circuit as facts, where each
-number came from and how sure it is. The same registry draws the wiring, checks it, and gives each module's circuit as
-a KiCad schematic sheet, to drop into a board of your own when a build becomes a board.</p></div>
+<p class="ingressi">Every module a build of this device uses. Each is described once in
+<a href="{MODULECRAFT}/">ModuleCraft</a>, for every project: its pins in order, its circuit as facts, a KiCad sheet to
+drop into a board of your own, its 3D shape, and where every number came from.</p></div>
 <div class="rivisto" style="margin-top:2rem">{cards}</div>"""
         self.frame("/modules/", "Modules", body)
 
@@ -563,7 +473,7 @@ a KiCad schematic sheet, to drop into a board of your own when a build becomes a
                  "every build keeps; each build's AGENTS.md holds notes for the AI that works on it.", "",
                  "## Documents", ""]
         for url, title, _ in self.mdfiles:
-            lines.append(f"- [{title}](https://{self.host}{url})")
+            lines.append(f"- [{title}]({url if url.startswith('https://') else f'https://{self.host}{url}'})")
         lines += ["", "## Optional", "",
                   f"- [Repository]({GITHUB}): code, libraries, wiring files, schematics",
                   "- [Hardcraft wiring](https://github.com/hardcraft-ai/craftcore/tree/main/wiring): how module wiring is "
@@ -572,6 +482,8 @@ a KiCad schematic sheet, to drop into a board of your own when a build becomes a
         (self.out / "llms.txt").write_text("\n".join(lines) + "\n")
         full = [f"# IoTCraft {c['name']}: all documents\n"]
         for url, title, _ in self.mdfiles:
+            if url.startswith("https://"):
+                continue
             full.append(f"\n\n---\n<!-- https://{self.host}{url} -->\n\n" + (self.out / url.lstrip("/")).read_text())
         (self.out / "llms-full.txt").write_text("".join(full))
 

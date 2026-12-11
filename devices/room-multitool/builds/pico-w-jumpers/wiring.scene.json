@@ -414,7 +414,10 @@
    "standoff": 2.5,
    "mask": true,
    "leg": 12.0,
-   "sources": [],
+   "sources": [
+    "https://datasheets.raspberrypi.com/picow/pico-w-datasheet.pdf",
+    "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf"
+   ],
    "rot": 0,
    "pos": [
     -25.5,
@@ -525,7 +528,9 @@
    "standoff": 2.5,
    "mask": true,
    "leg": 12.0,
-   "sources": [],
+   "sources": [
+    "https://github.com/hardcraft-ai/iotcraft/tree/main/devices/room-multitool/builds/pico-w-jumpers"
+   ],
    "rot": 0,
    "pos": [
     -45.765,
