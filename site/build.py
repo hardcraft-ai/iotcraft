@@ -18,6 +18,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 GITHUB = "https://github.com/hardcraft-ai/iotcraft"
 MODULECRAFT = "https://modulecraft.hardcraft.ai"
+CONSOLE = "https://hardcraft-ai.github.io/craftcore/"   # Hardcraft console; its chat.js is the chat on /ai/
 # the ten jumper colours of Hardcraft wiring, in the order of its standard
 RIBBON = ["#d33a2c", "#ef8a17", "#22262b", "#e8c21a", "#2f6fd0", "#2f9e57", "#f4f1ea", "#8a4fc0", "#8e9196", "#8a5a33"]
 
@@ -349,7 +350,7 @@ controller, your own modules: your AI writes the wiring file, the tool draws it.
 carries notes written for the AI that works on it: where things are, what was decided and why, what to check before
 trusting the hardware. Paste this to your assistant to start:</p>
 <pre class="koodi kehote"><button class="kopioi" type="button" data-umami-event="prompt-copy">Copy</button><code>{html.escape(prompt)}</code></pre>
-<p class="huom"><a href="/ai/">What it can do with you →</a></p>
+<p class="huom"><a href="/ai/">Ask here, on your own key, or see what it can do with you →</a></p>
 </section>"""
         self.frame("/", c["name"], body)
 
@@ -359,13 +360,30 @@ trusting the hardware. Paste this to your assistant to start:</p>
                 f"(or make a new one), wire it with me one module at a time, flash it, and connect its readings to "
                 f"<my home automation>. Check every module's pin order against the one in my hand before I plug it in.")
 
+    def chat_system(self):
+        return (f"You answer questions on https://{self.host}/, the site of IoTCraft's {self.cfg['name'].lower()}, from the "
+                f"site's documents below. Help the visitor pick a build (or make a new one), wire it one module at a time, "
+                f"flash it and connect its readings to their home automation. Keep to the documents: say when they do not "
+                f"cover something, and link the page of this site the answer comes from. Before a module is plugged in, "
+                f"have the visitor check its pin order against the print on the module in their hand. For writing a "
+                f"Raspberry Pi Pico's program and installing it from the browser, the Hardcraft console ({CONSOLE}) has a "
+                f"chat that writes, builds and installs it. Answer in the visitor's language, briefly.")
+
     def ai_page(self):
         agents = "".join(f'<li><a href="/builds/{b}/ai/"><b class="mono">{b}</b></a>: notes for an AI working on this build</li>'
                          for b in self.builds if (self.dev / "builds" / b / "AGENTS.md").exists())
         body = f"""<div class="dokotsikko"><div class="nro">WITH YOUR AI</div><h1>Built with an AI at your side.</h1>
-<p class="ingressi">IoTCraft has no chatbot of its own. Your assistant (in a terminal, an editor or a browser) reads these
-documents, the code and the wiring files, and works with you on your bench, with your parts and your home's system.</p></div>
+<p class="ingressi">Ask Claude here, on your own Anthropic API key, or give these documents to the assistant you already
+use (in a terminal, an editor or a browser): it reads them, the code and the wiring files, and works with you on your
+bench, with your parts and your home's system.</p></div>
 <article class="proosa">
+<h2>Ask here</h2>
+<p>This chat has read every page of this site. It runs on your own <a href="https://console.anthropic.com/settings/keys">Anthropic
+API key</a>, kept in your browser and sent only to api.anthropic.com, straight from this page: nothing passes through a
+server of ours, and what you ask is billed to your Anthropic account.</p>
+<div class="aichat" id="aichat" data-chat="{CONSOLE}chat.js"><button type="button" id="aichat-open"
+data-umami-event="chat-open">Open the chat</button></div>
+<script type="text/plain" id="aichat-system">{self.chat_system().replace("</", "<\\/")}</script>
 <h2>Start here</h2>
 <pre class="koodi kehote"><button class="kopioi" type="button" data-umami-event="prompt-copy">Copy</button><code>{html.escape(self.prompt())}</code></pre>
 <h2>What it reads</h2>

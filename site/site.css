@@ -140,3 +140,13 @@ footer a { color: var(--himmea); }
 /* a schematic sheet: KiCad's own colours on its paper, as wide as the text allows */
 figure.arkki { margin: 1.2rem 0; background: #f5f4ef; border: 1px solid var(--viiva); border-radius: 12px; padding: 1rem; overflow-x: auto; }
 figure.arkki img { display: block; width: 100%; min-width: 640px; height: auto; }
+
+/* The chat on /ai/ (chat.js); its colours from the site's */
+.aichat { --code: color-mix(in srgb, var(--teksti) 9%, transparent); --muted: var(--himmea); --line: var(--viiva); --panel: var(--pinta); --err: #c0392b;
+          height: 34rem; max-height: 80vh; border: 1px solid var(--viiva); border-radius: 12px; padding: 12px 14px;
+          background: var(--pinta); margin: 1rem 0 2rem; display: flex; flex-direction: column; }
+.aichat > button#aichat-open { position: static; align-self: flex-start; }
+.aichat button, .aichat select { font: 14px/1.2 var(--mono); padding: 6px 11px; border-radius: 8px; border: 1px solid var(--viiva);
+          background: var(--tausta); color: var(--teksti); cursor: pointer; }
+.aichat button.primary { background: var(--korostus); border-color: var(--korostus); color: #fff; font-weight: 600; }
+.aichat pre { border: 0; }
