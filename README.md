@@ -3,7 +3,7 @@
 Open building blocks for a home or field sensor network: nodes, adapters to other networks, a server and a UI. Each
 builder puts together the installation they want with their own AI.
 
-Part of [Hardcraft](https://hardcraft.ai): open bench tools for embedded developers, designed with AI.
+[IoTCraft](https://hardcraft.ai/iotcraft/) is part of [Hardcraft](https://hardcraft.ai): open bench tools for embedded developers, designed with AI.
 
 > **Status:** starting points (December 2026). The plan is in [docs/plan.md](docs/plan.md).
 
